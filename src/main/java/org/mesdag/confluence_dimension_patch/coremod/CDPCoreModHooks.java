@@ -9,7 +9,7 @@ import org.confluence.mod.util.OverworldUtils;
 import org.mesdag.confluence_dimension_patch.CDPStartupConfigs;
 import org.mesdag.confluence_dimension_patch.common.OtherWorld;
 
-/// Runtime side of [META-INF/coremods.json], which injects these calls into the head of
+/// Runtime side of \[META-INF/coremods.json\], which injects these calls into the head of
 /// `IForgeBlock#isFireSource`. Mixin cannot target interfaces, so the transformation is done by the
 /// Forge coremod transformer instead (see `coremods/underworld_fire_source.js`).
 ///

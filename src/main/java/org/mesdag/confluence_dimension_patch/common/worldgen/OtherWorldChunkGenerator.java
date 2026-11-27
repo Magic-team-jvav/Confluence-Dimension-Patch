@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.data.worldgen.SurfaceRuleData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -21,7 +22,6 @@ import org.confluence.mod.mixed.IInjectChunkGenerator;
 import org.confluence.mod.util.OverworldUtils;
 import org.jetbrains.annotations.Nullable;
 import org.mesdag.confluence_dimension_patch.CDPStartupConfigs;
-import org.mesdag.confluence_dimension_patch.common.OtherWorld;
 import org.mesdag.confluence_dimension_patch.mixed.IDimensionAccessor;
 
 import java.util.List;
@@ -44,7 +44,6 @@ public class OtherWorldChunkGenerator extends NoiseBasedChunkGenerator implement
     private final NoiseBasedChunkGenerator surface;
     private final TerrariaUnderworldGenerator underworld;
     private final StackedBiomeSource stackedBiomeSource;
-    private SurfaceRules.RuleSource overrideSurfaceRule;
 
     public OtherWorldChunkGenerator(NoiseBasedChunkGenerator surface, TerrariaUnderworldGenerator underworld) {
         this(surface, underworld, new StackedBiomeSource(surface.getBiomeSource(), underworld.getBiomeSource()));
@@ -77,10 +76,6 @@ public class OtherWorldChunkGenerator extends NoiseBasedChunkGenerator implement
         IDimensionAccessor.of(underworld.getBiomeSource()).cdp$setIsOtherworld();
     }
 
-    private boolean hasUnderworld() {
-        return CDPStartupConfigs.enableTerrariaLikeWorldGeneration();
-    }
-
     @Override
     protected Codec<? extends ChunkGenerator> codec() {
         return CODEC;
@@ -96,7 +91,7 @@ public class OtherWorldChunkGenerator extends NoiseBasedChunkGenerator implement
 
     @Override
     public CompletableFuture<ChunkAccess> fillFromNoise(Executor executor, Blender blender, RandomState randomState, StructureManager structureManager, ChunkAccess chunk) {
-        if (!hasUnderworld()) {
+        if (!CDPStartupConfigs.enableTerrariaLikeWorldGeneration()) {
             return surface.fillFromNoise(executor, blender, randomState, structureManager, chunk);
         }
         return surface.fillFromNoise(executor, blender, randomState, structureManager, chunk)
@@ -114,7 +109,7 @@ public class OtherWorldChunkGenerator extends NoiseBasedChunkGenerator implement
     public void buildSurface(WorldGenRegion level, StructureManager structureManager, RandomState random, ChunkAccess chunk) {
         chunk.noiseChunk = null;
         surface.buildSurface(level, structureManager, random, chunk);
-        if (hasUnderworld()) {
+        if (CDPStartupConfigs.enableTerrariaLikeWorldGeneration()) {
             chunk.noiseChunk = null;
             underworld.buildSurface(level, structureManager, random, chunk);
             chunk.noiseChunk = null;
@@ -134,8 +129,8 @@ public class OtherWorldChunkGenerator extends NoiseBasedChunkGenerator implement
         chunk.noiseChunk = null;
         surface.applyCarvers(level, seed, random, biomeManager, structureManager, chunk, step);
         chunk.noiseChunk = null;
-        if (hasUnderworld() && step == GenerationStep.Carving.AIR) {
-            underworld.cdp$carveTunnels(level, chunk);
+        if (CDPStartupConfigs.enableTerrariaLikeWorldGeneration() && step == GenerationStep.Carving.AIR) {
+            underworld.cdp$carveTunnels(chunk);
         }
     }
 
@@ -147,7 +142,7 @@ public class OtherWorldChunkGenerator extends NoiseBasedChunkGenerator implement
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor height, RandomState random) {
         NoiseColumn upper = surface.getBaseColumn(x, z, height, random);
-        NoiseColumn lower = hasUnderworld() ? underworld.getBaseColumn(x, z, height, random) : null;
+        NoiseColumn lower = CDPStartupConfigs.enableTerrariaLikeWorldGeneration() ? underworld.getBaseColumn(x, z, height, random) : null;
         int minY = height.getMinBuildHeight();
         BlockState[] states = new BlockState[height.getHeight()];
         for (int i = 0; i < states.length; i++) {
@@ -169,7 +164,7 @@ public class OtherWorldChunkGenerator extends NoiseBasedChunkGenerator implement
 
     @Override
     public int getGenDepth() {
-        return hasUnderworld() ? OtherWorld.getTerrariaHeight() : surface.getGenDepth();
+        return surface.getGenDepth(); // 地物生成逻辑高度
     }
 
     @Override
@@ -179,7 +174,7 @@ public class OtherWorldChunkGenerator extends NoiseBasedChunkGenerator implement
 
     @Override
     public int getMinY() {
-        return hasUnderworld() ? OtherWorld.getTerrariaMinY() : surface.getMinY();
+        return surface.getMinY(); // 地物生成最低高度
     }
 
     @Override
@@ -189,16 +184,27 @@ public class OtherWorldChunkGenerator extends NoiseBasedChunkGenerator implement
 
     @Override
     public SurfaceRules.RuleSource confluence$getOriginalSurfaceRules() {
-        return overrideSurfaceRule;
+        if (CDPStartupConfigs.enableTerrariaLikeWorldGeneration()) {
+            return SurfaceRuleData.overworldLike(true, false, false); // 无基岩层
+        }
+        if (surface instanceof IInjectChunkGenerator generator) {
+            return generator.confluence$getOriginalSurfaceRules();
+        }
+        return surface.generatorSettings().value().surfaceRule();
     }
 
     @Override
     public void confluence$setOverrideSurfaceRules(SurfaceRules.RuleSource ruleSource) {
-        this.overrideSurfaceRule = ruleSource;
+        if (surface instanceof IInjectChunkGenerator generator) {
+            generator.confluence$setOverrideSurfaceRules(ruleSource);
+        }
     }
 
     @Override
     public BiomeSource confluence$getGenerationBiomeSource() {
+        if (surface instanceof IInjectChunkGenerator generator) {
+            return generator.confluence$getGenerationBiomeSource();
+        }
         return surface.getBiomeSource();
     }
 

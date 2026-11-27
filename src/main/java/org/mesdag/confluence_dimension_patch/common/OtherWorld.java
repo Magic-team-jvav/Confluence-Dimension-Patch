@@ -32,31 +32,7 @@ public final class OtherWorld {
     public static final ResourceKey<DimensionType> TERRARIA_DIMENSION_TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, ConfluenceDimensionPatch.asResource("terraria"));
     public static final ResourceKey<LevelStem> LEVEL_STEM = ResourceKey.create(Registries.LEVEL_STEM, ConfluenceDimensionPatch.asResource("otherworld"));
     public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, ConfluenceDimensionPatch.asResource("otherworld"));
-    public static final ResourceKey<NoiseGeneratorSettings> SURFACE_NOISE_SETTINGS = ResourceKey.create(Registries.NOISE_SETTINGS, ConfluenceDimensionPatch.asResource("surface"));
     public static final ResourceLocation EFFECTS = ConfluenceDimensionPatch.asResource("effects");
-
-    /// The surface part keeps the vanilla overworld height and terrain. The only change is that the
-    /// bedrock floor is removed, so the overworld layer opens directly into the underworld layer.
-    private static NoiseGeneratorSettings surfaceSettings(BootstapContext<NoiseGeneratorSettings> context) {
-        NoiseGeneratorSettings overworld = NoiseGeneratorSettings.overworld(context, false, false);
-        return new NoiseGeneratorSettings(
-                overworld.noiseSettings(),
-                overworld.defaultBlock(),
-                overworld.defaultFluid(),
-                overworld.noiseRouter(),
-                net.minecraft.world.level.levelgen.SurfaceRules.sequence(
-                        org.confluence.mod.common.worldgen.biome.SurfaceRuleData.makeConfluenceOverWorldRules(),
-                        org.confluence.mod.common.worldgen.biome.SurfaceRuleData.makeMinecraftOverWorldRules(),
-                        net.minecraft.data.worldgen.SurfaceRuleData.overworldLike(true, false, false)
-                ),
-                overworld.spawnTarget(),
-                overworld.seaLevel(),
-                overworld.disableMobGeneration(),
-                overworld.isAquifersEnabled(),
-                overworld.oreVeinsEnabled(),
-                overworld.useLegacyRandomSource()
-        );
-    }
 
     public static void dimensionType(BootstapContext<DimensionType> context) {
         context.register(DIMENSION_TYPE, new DimensionType(
@@ -101,13 +77,9 @@ public final class OtherWorld {
         ));
     }
 
-    public static void noiseSettings(BootstapContext<NoiseGeneratorSettings> context) {
-        context.register(SURFACE_NOISE_SETTINGS, surfaceSettings(context));
-    }
-
     public static void levelStem(BootstapContext<LevelStem> context) {
         Holder.Reference<DimensionType> dimensionType = context.lookup(Registries.DIMENSION_TYPE).getOrThrow(DIMENSION_TYPE);
-        Holder.Reference<NoiseGeneratorSettings> surfaceSettings = context.lookup(Registries.NOISE_SETTINGS).getOrThrow(SURFACE_NOISE_SETTINGS);
+        Holder.Reference<NoiseGeneratorSettings> surfaceSettings = context.lookup(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         Holder.Reference<MultiNoiseBiomeSourceParameterList> multiNoiseBiomeSourceParameterList = context.lookup(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
 
         NoiseBasedChunkGenerator surface = new NoiseBasedChunkGenerator(
