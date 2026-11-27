@@ -189,11 +189,9 @@ public class TerrariaUnderworldGenerator extends ChunkGenerator {
         return chunk.getSection(chunk.getSectionIndex(y)).getBlockState(x & 15, y & 15, z & 15);
     }
 
-    /**
-     * Drills the tube network after the surface and the underworld terrain are both in place. The
-     * tubes start at y=-57 (seven blocks above the hell boundary) and grow wider towards that top.
-     */
-    public void cdp$carveTunnels(WorldGenRegion level, ChunkAccess chunk) {
+    /// Drills the tube network after the surface and the underworld terrain are both in place. The
+    /// tubes start at y=-57 (seven blocks above the hell boundary) and grow wider towards that top.
+    public void cdp$carveTunnels(ChunkAccess chunk) {
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         int bottom = OtherWorld.getUnderworldY();
@@ -274,7 +272,7 @@ public class TerrariaUnderworldGenerator extends ChunkGenerator {
                 }
             }
         }
-        applyAshForestSurface(level, chunk);
+        applyAshForestSurface(chunk);
     }
 
     /**
@@ -282,7 +280,7 @@ public class TerrariaUnderworldGenerator extends ChunkGenerator {
      * carved afterwards, so their newly exposed ash floors would otherwise lose the ash-grass
      * surface. Re-apply the grass rule to every exposed ash floor once the tunnels are finished.
      */
-    private void applyAshForestSurface(WorldGenRegion level, ChunkAccess chunk) {
+    private void applyAshForestSurface(ChunkAccess chunk) {
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         int bottom = OtherWorld.getUnderworldY();
